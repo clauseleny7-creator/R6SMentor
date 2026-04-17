@@ -1,0 +1,65 @@
+import cheerio from "cheerio";
+
+export default async function handler(req, res) {
+
+  const { pseudo } = req.body;
+
+  if (!pseudo) {
+    return res.status(400).json({ error: "Pseudo requis" });
+  }
+
+  try {
+
+    // 1. Récupérer page R6 Tracker
+    const trackerUrl = `https://r6.tracker.network/profile/pc/${pseudo}`;
+
+    const page = await fetch(trackerUrl);
+    const html = await page.text();
+
+    const $ = cheerio.load(html);
+
+    // 2. EXTRACTION (peut changer selon site)
+    const kd = $("div.trn-defstat__value").eq(0).text();
+    const winrate = $("div.trn-defstat__value").eq(1).text();
+    const rank = $("div.trn-defstat__value").eq(2).text();
+
+    // 3. Prompt IA
+    const prompt = `
+Joueur: ${pseudo}
+Rank: ${rank}
+K/D: ${kd}
+Winrate: ${winrate}
+
+Analyse comme un coach R6 :
+- erreurs
+- conseils
+- plan d'entraînement
+`;
+
+    // 4. Appel IA
+    const ai = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "llama3-70b-8192",
+        messages: [
+          { role: "system", content: "Coach R6 expert" },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    const data = await ai.json();
+
+    res.status(200).json({
+      result: data.choices?.[0]?.message?.content || "Erreur IA",
+      stats: { kd, winrate, rank }
+    });
+
+  } catch (err) {
+    res.status(500).json({ error: "Scraping failed" });
+  }
+}

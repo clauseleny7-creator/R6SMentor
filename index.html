@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>R6Mentor — Coach IA Rainbow Six Siege</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --red:     #E8341C;
+    --red-dark:#B82610;
+    --bg:      #0A0A0C;
+    --surface: #111116;
+    --surface2:#18181F;
+    --border:  rgba(255,255,255,0.07);
+    --text:    #F0EEE8;
+    --muted:   #7A7870;
+    --gold:    #D4A843;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; }
+
+  /* HERO */
+  .hero {
+    position: relative; overflow: hidden;
+    padding: 5rem 1.5rem 3rem; text-align: center;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232,52,28,0.18), transparent);
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-block; border: 1px solid var(--red); color: var(--red);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 4px 14px; border-radius: 2px; margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(52px, 10vw, 88px); font-weight: 800;
+    line-height: 0.95; letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .hero h1 span { color: var(--red); }
+  .hero p {
+    margin: 1.25rem auto 0; max-width: 440px;
+    font-size: 15px; color: var(--muted); line-height: 1.6;
+  }
+
+  /* SEARCH */
+  .search-wrap { max-width: 520px; margin: 2.5rem auto 0; padding: 0 1.5rem; }
+  .platform-tabs {
+    display: flex; gap: 6px; margin-bottom: 10px;
+  }
+  .tab {
+    flex: 1; padding: 7px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 12px;
+    font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    cursor: pointer; border-radius: 4px; transition: all 0.15s;
+  }
+  .tab.active { border-color: var(--red); color: var(--red); background: rgba(232,52,28,0.08); }
+  .search-box {
+    display: flex; gap: 8px;
+  }
+  .search-box input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Barlow', sans-serif; font-size: 15px;
+    padding: 12px 16px; border-radius: 4px; outline: none; transition: border 0.15s;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-box input:focus { border-color: rgba(232,52,28,0.5); }
+  .btn-search {
+    background: var(--red); color: white; border: none;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px;
+    font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 12px 24px; border-radius: 4px; cursor: pointer; transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-search:hover { background: var(--red-dark); }
+  .btn-search:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* LOADER */
+  .loader { display: none; text-align: center; padding: 2rem; }
+  .loader-bar {
+    width: 100%; height: 2px; background: var(--surface2);
+    border-radius: 2px; overflow: hidden; margin-bottom: 1rem;
+  }
+  .loader-bar::after {
+    content: ''; display: block; height: 100%; width: 40%;
+    background: var(--red); border-radius: 2px;
+    animation: slide 1s infinite ease-in-out;
+  }
+  @keyframes slide { 0%{transform:translateX(-100%)} 100%{transform:translateX(350%)} }
+  .loader p { color: var(--muted); font-size: 13px; letter-spacing: 0.05em; }
+
+  /* ERROR */
+  .error-msg {
+    display: none; margin-top: 12px; padding: 10px 14px;
+    border: 1px solid rgba(232,52,28,0.3); background: rgba(232,52,28,0.06);
+    color: #f07060; font-size: 13px; border-radius: 4px;
+  }
+
+  /* STATS PANEL */
+  .stats-panel { display: none; max-width: 520px; margin: 1.5rem auto 0; padding: 0 1.5rem; }
+  .player-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 1rem 1.25rem; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px;
+  }
+  .player-avatar {
+    width: 44px; height: 44px; border-radius: 4px;
+    background: var(--red); display: flex; align-items: center; justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800; color: white;
+  }
+  .player-name { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+  .player-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .rank-badge {
+    margin-left: auto; text-align: right;
+  }
+  .rank-name { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--gold); }
+  .rank-mmr { font-size: 12px; color: var(--muted); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px 12px; text-align: center;
+  }
+  .stat-val {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700; color: var(--text);
+  }
+  .stat-val.good { color: #4CAF50; }
+  .stat-val.ok   { color: var(--gold); }
+  .stat-val.bad  { color: var(--red); }
+  .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+
+  .btn-analyze {
+    width: 100%; padding: 14px;
+    background: var(--red); color: white; border: none;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 18px;
+    font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 4px; cursor: pointer; transition: background 0.15s;
+    margin-bottom: 2rem;
+  }
+  .btn-analyze:hover { background: var(--red-dark); }
+
+  /* FEATURES */
+  .section { max-width: 520px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .section-title {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 13px;
+    font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1rem;
+  }
+  .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.1rem;
+  }
+  .feat-icon { font-size: 18px; margin-bottom: 8px; }
+  .feat h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .feat p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* PRICING */
+  .plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .plan {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 1.1rem;
+  }
+  .plan.pro { border-color: var(--red); }
+  .plan-tag { font-size: 10px; color: var(--red); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .plan-name { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800; }
+  .plan-price { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 700; margin: 6px 0; }
+  .plan-price span { font-size: 13px; color: var(--muted); font-family: 'Barlow', sans-serif; font-weight: 400; }
+  .plan-features { list-style: none; margin-top: 10px; }
+  .plan-features li { font-size: 12px; color: var(--muted); padding: 3px 0; }
+  .plan-features li::before { content: '— '; color: var(--red); }
+
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-tag">Coach IA · Rainbow Six Siege</div>
+  <h1><span>R6</span><br>MENTOR</h1>
+  <p>Analyse tes vraies stats et obtiens un plan de progression personnalisé pour dominer le classement.</p>
+</section>
+
+<div class="search-wrap">
+  <div class="platform-tabs">
+    <button class="tab active" data-platform="pc" onclick="selectPlatform(this)">PC</button>
+    <button class="tab" data-platform="ps4" onclick="selectPlatform(this)">PlayStation</button>
+    <button class="tab" data-platform="xbox" onclick="selectPlatform(this)">Xbox</button>
+  </div>
+  <div class="search-box">
+    <input type="text" id="pseudo" placeholder="Ton pseudo Ubisoft..." />
+    <button class="btn-search" onclick="searchPlayer()" id="btn">Analyser</button>
+  </div>
+  <div class="error-msg" id="error"></div>
+  <div class="loader" id="loader">
+    <div class="loader-bar"></div>
+    <p>Connexion aux serveurs Ubisoft...</p>
+  </div>
+</div>
+
+<div class="stats-panel" id="stats-panel">
+  <div class="player-header">
+    <div class="player-avatar" id="avatar"></div>
+    <div>
+      <div class="player-name" id="pname"></div>
+      <div class="player-sub" id="psub"></div>
+    </div>
+    <div class="rank-badge">
+      <div class="rank-name" id="rank-name"></div>
+      <div class="rank-mmr" id="rank-mmr"></div>
+    </div>
+  </div>
+  <div class="stats-grid" id="stats-grid"></div>
+  <button class="btn-analyze" id="btn-analyze">Analyser mon niveau avec R6Mentor →</button>
+</div>
+
+<!-- Features -->
+<div class="section">
+  <div class="section-title">Fonctionnalités</div>
+  <div class="features-grid">
+    <div class="feat"><div class="feat-icon">🎯</div><h3>Stats en temps réel</h3><p>K/D, win rate, headshots — données directes des serveurs Ubisoft</p></div>
+    <div class="feat"><div class="feat-icon">📈</div><h3>Plan de progression</h3><p>Roadmap sur-mesure selon ton rang et tes points faibles</p></div>
+    <div class="feat"><div class="feat-icon">🧠</div><h3>Coach IA 24/7</h3><p>Analyse comportementale et conseils après chaque session</p></div>
+    <div class="feat"><div class="feat-icon">🗺️</div><h3>Meta & opérateurs</h3><p>Recommandations selon la meta actuelle de la saison</p></div>
+  </div>
+</div>
+
+<!-- Pricing -->
+<div class="section">
+  <div class="section-title">Tarifs</div>
+  <div class="plans-grid">
+    <div class="plan">
+      <div class="plan-name">Gratuit</div>
+      <div class="plan-price">0€ <span>/mois</span></div>
+      <ul class="plan-features">
+        <li>Analyse de base</li>
+        <li>3 sessions / semaine</li>
+        <li>Stats générales</li>
+      </ul>
+    </div>
+    <div class="plan pro">
+      <div class="plan-tag">⭐ Populaire</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">9.99€ <span>/mois</span></div>
+      <ul class="plan-features">
+        <li>Analyse avancée</li>
+        <li>Sessions illimitées</li>
+        <li>Coach IA complet</li>
+        <li>Suivi de progression</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>R6Mentor · Propulsé par l'IA · Non affilié à Ubisoft</footer>
+
+<script>
+let currentPlatform = "pc";
+let currentStats = null;
+
+function selectPlatform(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentPlatform = el.dataset.platform;
+}
+
+async function searchPlayer() {
+  const pseudo = document.getElementById('pseudo').value.trim();
+  if (!pseudo) return;
+
+  const btn    = document.getElementById('btn');
+  const loader = document.getElementById('loader');
+  const error  = document.getElementById('error');
+  const panel  = document.getElementById('stats-panel');
+
+  btn.disabled = true;
+  loader.style.display = 'block';
+  error.style.display  = 'none';
+  panel.style.display  = 'none';
+  currentStats = null;
+
+  try {
+    // ⬇️ Remplace l'URL par ton domaine Vercel après déploiement
+    const BASE_URL = window.location.origin;
+    const res = await fetch(`${BASE_URL}/api/stats?pseudo=${encodeURIComponent(pseudo)}&platform=${currentPlatform}`);
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "Erreur serveur");
+
+    currentStats = data;
+    displayStats(data);
+
+  } catch (err) {
+    error.textContent = "❌ " + err.message;
+    error.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    loader.style.display = 'none';
+  }
+}
+
+const RANKS = {
+  0:"Non classé",1:"Cuivre V",2:"Cuivre IV",3:"Cuivre III",4:"Cuivre II",5:"Cuivre I",
+  6:"Bronze V",7:"Bronze IV",8:"Bronze III",9:"Bronze II",10:"Bronze I",
+  11:"Argent V",12:"Argent IV",13:"Argent III",14:"Argent II",15:"Argent I",
+  16:"Or V",17:"Or IV",18:"Or III",19:"Or II",20:"Or I",
+  21:"Platine V",22:"Platine IV",23:"Platine III",24:"Platine II",25:"Platine I",
+  26:"Diamant V",27:"Diamant IV",28:"Diamant III",29:"Diamant II",30:"Diamant I",
+  31:"Champions"
+};
+
+function kdClass(kd) {
+  const v = parseFloat(kd);
+  if (v >= 1.5) return 'good';
+  if (v >= 0.9) return 'ok';
+  return 'bad';
+}
+
+function winClass(wr) {
+  const v = parseFloat(wr);
+  if (v >= 55) return 'good';
+  if (v >= 45) return 'ok';
+  return 'bad';
+}
+
+function displayStats(d) {
+  document.getElementById('avatar').textContent = d.username.slice(0,2).toUpperCase();
+  document.getElementById('pname').textContent  = d.username;
+  document.getElementById('psub').textContent   = `${d.platform.toUpperCase()} · ${d.rankedGames} parties classées`;
+  document.getElementById('rank-name').textContent = d.rank !== null ? (RANKS[d.rank] || "Rang " + d.rank) : "Non classé";
+  document.getElementById('rank-mmr').textContent  = d.mmr ? d.mmr + " MMR" : "";
+
+  const stats = [
+    { val: d.kd,           cls: kdClass(d.kd),   lbl: "K/D Ratio" },
+    { val: d.winRate,      cls: winClass(d.winRate), lbl: "Win Rate" },
+    { val: d.headshotRate, cls: '',               lbl: "Headshots" },
+    { val: d.kills.toLocaleString(), cls: '',     lbl: "Kills totaux" },
+    { val: d.timePlayed,   cls: '',               lbl: "Temps joué" },
+    { val: d.rankedWins,   cls: '',               lbl: "Victoires ranked" },
+  ];
+
+  document.getElementById('stats-grid').innerHTML = stats.map(s =>
+    `<div class="stat"><div class="stat-val ${s.cls}">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`
+  ).join('');
+
+  document.getElementById('btn-analyze').onclick = () => analyzePlayer(d);
+  document.getElementById('stats-panel').style.display = 'block';
+}
+
+function analyzePlayer(d) {
+  const rankName = d.rank !== null ? (RANKS[d.rank] || "inconnu") : "Non classé";
+  const msg = `Je suis le joueur R6 "${d.username}" sur ${d.platform.toUpperCase()}. Voici mes vraies stats : K/D ${d.kd}, Win Rate ${d.winRate}, Headshot rate ${d.headshotRate}, ${d.rankedGames} parties classées, rang actuel ${rankName} (${d.mmr || 'MMR inconnu'}), temps joué ${d.timePlayed}. En tant que R6Mentor, analyse mon profil en détail et donne-moi un plan de progression concret et personnalisé.`;
+  // Redirection vers le chat coach (à connecter avec ton interface IA)
+  alert("✅ Stats envoyées au coach IA !\n\nProchaine étape : connecter l'interface de coaching. Voici le message préparé :\n\n" + msg.slice(0, 200) + "...");
+}
+
+document.getElementById('pseudo').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchPlayer();
+});
+</script>
+</body>
+</html>
